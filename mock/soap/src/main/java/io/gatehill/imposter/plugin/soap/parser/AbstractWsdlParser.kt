@@ -54,6 +54,7 @@ import org.apache.xmlbeans.impl.xb.xsdschema.SchemaDocument
 import org.jdom2.Document
 import org.jdom2.Element
 import org.jdom2.Namespace
+import org.jdom2.input.SAXBuilder
 import org.jdom2.output.XMLOutputter
 import org.xml.sax.EntityResolver
 import java.io.File
@@ -80,6 +81,9 @@ abstract class AbstractWsdlParser(
     private fun discoverSchemas(): Array<SchemaDocument> {
         val schemas = mutableListOf<SchemaDocument>()
         schemas += findEmbeddedTypesSchemas()
+
+        // Discover schemas from imported WSDLs
+        schemas += discoverImportedWsdlSchemas()
 
         // TODO consider only those referenced by 'xs:import' or 'xs:include'
         val xsds = wsdlFile.parentFile.listFiles { _, name -> name.endsWith(".xsd") }?.toList() ?: emptyList()
@@ -120,6 +124,89 @@ abstract class AbstractWsdlParser(
             return@map SchemaDocument.Factory.parse(schemaXml)
         }
     }
+
+    /**
+     * Discovers schemas from imported WSDLs (only one level deep).
+     * Supports both WSDL 1.x and WSDL 2.0 import syntax.
+     */
+    private fun discoverImportedWsdlSchemas(): List<SchemaDocument> {
+        val importedSchemas = mutableListOf<SchemaDocument>()
+
+        val importElements = findWsdlImportElements()
+        if (importElements.isEmpty()) {
+            logger.debug("No WSDL imports found")
+            return emptyList()
+        }
+
+        logger.debug("Found {} WSDL import(s)", importElements.size)
+
+        importElements.forEach { importElement ->
+            val location = importElement.getAttributeValue("location")
+            if (location.isNullOrBlank()) {
+                logger.warn("WSDL import element missing 'location' attribute, skipping")
+                return@forEach
+            }
+
+            try {
+                val importedWsdlFile = resolveImportedWsdlPath(location)
+                if (!importedWsdlFile.exists() || !importedWsdlFile.isFile) {
+                    logger.warn("Imported WSDL file not found: {}", importedWsdlFile.absolutePath)
+                    return@forEach
+                }
+
+                logger.debug("Processing imported WSDL: {}", importedWsdlFile.absolutePath)
+
+                // Parse the imported WSDL document
+                val saxBuilder = SAXBuilder()
+                val importedDocument = saxBuilder.build(importedWsdlFile)
+
+                // Extract only embedded schemas from the imported WSDL
+                // We don't recursively process imports from the imported WSDL (only one level)
+                val importedSchemaNodes = findEmbeddedTypesSchemaNodesInDocument(importedDocument)
+
+                importedSchemaNodes.forEach { schemaElement ->
+                    val allNamespacesInScope = schemaElement.namespacesInScope
+                    val clonedSchema = schemaElement.clone()
+
+                    // Add parent namespaces to the schema
+                    allNamespacesInScope.forEach { ns ->
+                        if (clonedSchema.namespacePrefix != ns.prefix && clonedSchema.additionalNamespaces.none { it.prefix == ns.prefix }) {
+                            clonedSchema.addNamespaceDeclaration(ns)
+                        }
+                    }
+
+                    val schemaXml = XMLOutputter().outputString(clonedSchema)
+                    logger.trace("Imported WSDL schema: {}", schemaXml)
+                    importedSchemas.add(SchemaDocument.Factory.parse(schemaXml))
+                }
+
+                logger.debug("Extracted {} schema(s) from imported WSDL: {}", importedSchemaNodes.size, importedWsdlFile.name)
+            } catch (e: Exception) {
+                logger.error("Failed to process imported WSDL from location '{}': {}", location, e.message, e)
+            }
+        }
+
+        return importedSchemas
+    }
+
+    /**
+     * Resolves the path to an imported WSDL file relative to the current WSDL file.
+     */
+    private fun resolveImportedWsdlPath(location: String): File {
+        return File(wsdlFile.parentFile, location).canonicalFile
+    }
+
+    /**
+     * Finds WSDL import elements in the document.
+     * Supports both WSDL 1.x (<wsdl:import>) and WSDL 2.0 (<import>).
+     */
+    protected abstract fun findWsdlImportElements(): List<Element>
+
+    /**
+     * Finds embedded schema elements in the given WSDL document.
+     * This is used when processing imported WSDLs.
+     */
+    protected abstract fun findEmbeddedTypesSchemaNodesInDocument(doc: Document): List<Element>
 
     protected abstract fun findEmbeddedTypesSchemaNodes(): List<Element>
 

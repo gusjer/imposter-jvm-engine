@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<getSharedDataResponse xmlns="urn:com:example:shared">
+    <data>
+        <id>456</id>
+        <name>Shared Data</name>
+        <description>This is shared data from imported types</description>
+    </data>
+</getSharedDataResponse>

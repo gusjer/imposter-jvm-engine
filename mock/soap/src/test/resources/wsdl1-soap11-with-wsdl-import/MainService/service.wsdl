@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  ~ Copyright (c) 2024.
+  ~
+  ~ This file is part of Imposter.
+  ~
+  ~ "Commons Clause" License Condition v1.0
+  ~
+  ~ The Software is provided to you by the Licensor under the License, as
+  ~ defined below, subject to the following condition.
+  ~
+  ~ Without limiting other conditions in the License, the grant of rights
+  ~ under the License will not include, and the License does not grant to
+  ~ you, the right to Sell the Software.
+  ~
+  ~ For purposes of the foregoing, "Sell" means practicing any or all of
+  ~ the rights granted to you under the License to provide to third parties,
+  ~ for a fee or other consideration (including without limitation fees for
+  ~ hosting or consulting/support services related to the Software), a
+  ~ product or service whose value derives, entirely or substantially, from
+  ~ the functionality of the Software. Any license notice or attribution
+  ~ required by the License must also include this Commons Clause License
+  ~ Condition notice.
+  ~
+  ~ Software: Imposter
+  ~
+  ~ License: GNU Lesser General Public License version 3
+  ~
+  ~ Licensor: Peter Cornish
+  ~
+  ~ Imposter is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Lesser General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ Imposter is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Lesser General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Lesser General Public License
+  ~ along with Imposter.  If not, see <https://www.gnu.org/licenses/>.
+  -->
+
+<definitions name="MainService" xmlns="http://schemas.xmlsoap.org/wsdl/"
+             xmlns:tns="urn:com:example:main"
+             xmlns:shared="urn:com:example:shared"
+             xmlns:http="http://schemas.xmlsoap.org/wsdl/http/"
+             xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+             xmlns:xs="http://www.w3.org/2001/XMLSchema"
+             targetNamespace="urn:com:example:main">
+
+    <documentation>
+        This is a sample WSDL 1.1 document that imports another WSDL for shared types.
+        It has SOAP 1.1 bindings, uses the Document style, with messages
+        specifying XML schema elements from the imported WSDL.
+    </documentation>
+
+    <!-- Import shared WSDL -->
+    <import namespace="urn:com:example:shared" location="../SharedService/shared-types.wsdl"/>
+
+    <!-- Local types -->
+    <types>
+        <xs:schema targetNamespace="urn:com:example:main"
+                   xmlns:main="urn:com:example:main"
+                   xmlns:shared="urn:com:example:shared"
+                   elementFormDefault="qualified">
+
+            <!-- Local request element -->
+            <xs:element name="getDataRequest">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="requestId" type="xs:string"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+
+            <!-- Local response element using imported type -->
+            <xs:element name="getDataResponse">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="sharedData" type="shared:SharedDataType"/>
+                        <xs:element name="localField" type="xs:string"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+        </xs:schema>
+    </types>
+
+    <!-- Messages using both local and imported elements -->
+    <message name="getDataRequest">
+        <part element="tns:getDataRequest" name="parameters"/>
+    </message>
+    <message name="getDataResponse">
+        <part element="tns:getDataResponse" name="parameters"/>
+    </message>
+    <message name="getSharedDataRequest">
+        <part element="shared:getSharedDataRequest" name="parameters"/>
+    </message>
+    <message name="getSharedDataResponse">
+        <part element="shared:getSharedDataResponse" name="parameters"/>
+    </message>
+
+    <!-- Abstract port types -->
+    <portType name="MainPortType">
+        <operation name="getData">
+            <input message="tns:getDataRequest" name="getDataRequest"/>
+            <output message="tns:getDataResponse" name="getDataResponse"/>
+        </operation>
+        <operation name="getSharedData">
+            <input message="tns:getSharedDataRequest" name="getSharedDataRequest"/>
+            <output message="tns:getSharedDataResponse" name="getSharedDataResponse"/>
+        </operation>
+    </portType>
+
+    <!-- Concrete Binding with SOAP-->
+    <binding name="SoapBinding" type="tns:MainPortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+
+        <operation name="getData">
+            <soap:operation soapAction="getData" style="document"/>
+            <input name="getDataRequest">
+                <soap:body use="literal"/>
+            </input>
+            <output name="getDataResponse">
+                <soap:body use="literal"/>
+            </output>
+        </operation>
+
+        <operation name="getSharedData">
+            <soap:operation soapAction="getSharedData" style="document"/>
+            <input name="getSharedDataRequest">
+                <soap:body use="literal"/>
+            </input>
+            <output name="getSharedDataResponse">
+                <soap:body use="literal"/>
+            </output>
+        </operation>
+    </binding>
+
+    <!-- Web Service offering endpoint -->
+    <service name="MainService">
+        <port name="SoapEndpoint" binding="tns:SoapBinding">
+            <soap:address location="http://www.example.com/main/"/>
+        </port>
+    </service>
+</definitions>

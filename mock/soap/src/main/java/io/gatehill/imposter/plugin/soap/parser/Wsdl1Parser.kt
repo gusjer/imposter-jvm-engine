@@ -310,6 +310,15 @@ class Wsdl1Parser(
         return BodyQueryUtil.selectNodes(document, "/wsdl:definitions/wsdl:types/xs:schema", xsNamespaces)
     }
 
+    override fun findEmbeddedTypesSchemaNodesInDocument(doc: Document): List<Element> {
+        val xsNamespaces = xPathNamespaces + Namespace.getNamespace("xs", SoapUtil.NS_XML_SCHEMA)
+        return BodyQueryUtil.selectNodes(doc, "/wsdl:definitions/wsdl:types/xs:schema", xsNamespaces)
+    }
+
+    override fun findWsdlImportElements(): List<Element> {
+        return selectNodes(document, "/wsdl:definitions/wsdl:import")
+    }
+
     override fun resolveTargetNamespace(): String? {
         return selectSingleNode(document, "/wsdl:definitions")
             ?.getAttribute("targetNamespace")?.value

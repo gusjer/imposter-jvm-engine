@@ -1,0 +1,13 @@
+plugin: soap
+wsdlFile: MainService/service.wsdl
+
+resources:
+  - binding: SoapBinding
+    operation: getData
+    response:
+      file: getDataResponse.xml
+
+  - binding: SoapBinding
+    operation: getSharedData
+    response:
+      file: getSharedDataResponse.xml

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<getDataResponse xmlns="urn:com:example:main" xmlns:shared="urn:com:example:shared">
+    <sharedData>
+        <shared:id>123</shared:id>
+        <shared:name>Test Data</shared:name>
+        <shared:description>This is test data from imported WSDL</shared:description>
+    </sharedData>
+    <localField>Local value</localField>
+</getDataResponse>
